@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>仓库动态盘点系统 - 卡片式盘点</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
+            background: #f5f7fb;
+            margin: 0;
+            padding: 12px;
+            color: #1e293b;
+            padding-bottom: 80px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        /* 头部 */
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stats {
+            display: flex;
+            gap: 8px;
+            font-size: 12px;
+            color: #64748b;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: #4f46e5;
+            font-weight: 500;
+        }
+
+        /* 按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            flex: 1 0 auto;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #64748b;
+            color: white;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        /* 开关样式 */
+        .switch-group {
+            background: white;
+            border-radius: 40px;
+            padding: 4px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .switch-group input {
+            width: 36px;
+            height: 20px;
+            appearance: none;
+            background: #cbd5e1;
+            border-radius: 20px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .switch-group input:checked {
+            background: #4f46e5;
+        }
+
+        .switch-group input::before {
+            content: '';
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: 0.2s;
+        }
+
+        .switch-group input:checked::before {
+            left: 18px;
+        }
+
+        /* 搜索框 */
+        .search-box {
+            background: white;
+            border-radius: 40px;
+            padding: 4px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 0;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            outline: none;
+        }
+
+        /* 主表格 */
+        .table-wrapper {
+            background: white;
+            border-radius: 20px;
+            overflow-x: auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        table {
+            width: 100%;
+            min-width: 360px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .clickable-row {
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+
+        .clickable-row:active {
+            background: #eef2ff;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .status-done {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-pending {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* 进度弹窗 */
+        .progress-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .progress-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            width: 90%;
+            max-width: 340px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #4f46e5;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .result-detail {
+            text-align: left;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 16px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 16px;
+        }
+
+        .error-item {
+            color: #ef4444;
+            font-size: 11px;
+            padding: 4px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .success-item {
+            color: #10b981;
+        }
+
+        /* 卡片弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: white;
+            border-radius: 32px;
+            width: 100%;
+            max-width: 480px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+        }
+
+        .modal-card h3 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 20px;
+            border-left: 4px solid #4f46e5;
+            padding-left: 12px;
+        }
+
+        .field-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .field-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 8px;
+        }
+
+        .field-label {
+            width: 90px;
+            font-weight: 600;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        .field-value {
+            flex: 1;
+            color: #1e293b;
+            font-size: 14px;
+            word-break: break-word;
+        }
+
+        .edit-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            font-size: 16px;
+            background: #f8fafc;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 40px;
+        }
+
+        /* 提示 */
+        .sync-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 13px;
+            z-index: 1100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .sync-toast.show {
+            opacity: 1;
+        }
+
+        .logout-btn {
+            background: none;
+            box-shadow: none;
+            padding: 4px 8px;
+            font-size: 12px;
+            color: #ef4444;
+            flex: 0;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- PapaParse 用于解析CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+<div class="container" id="app">
+    <div class="header">
+        <h1>
+            📦 卡片式盘点
+            <button class="logout-btn" id="logoutBtn" style="display:none">退出</button>
+        </h1>
+        <div class="stats" id="stats">
+            <span>加载中...</span>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-primary" id="exportBtn">📎 导出Excel</button>
+        <button class="btn-success" id="importCSVBtn">📂 导入CSV/Excel</button>
+        <button class="btn-warning" id="clearTableBtn">🗑️ 清空数据</button>
+        <button class="btn-secondary" id="refreshBtn">🔄 刷新</button>
+    </div>
+
+    <div class="btn-group" style="justify-content: space-between;">
+        <div class="switch-group">
+            <span>🙈 隐藏已盘点</span>
+            <input type="checkbox" id="hideCountedSwitch">
+        </div>
+        <div class="search-box">
+            <span>🔍</span>
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索编码/名称/位置">
+        </div>
+    </div>
+
+    <div class="table-wrapper" id="tableWrapper">
+        <div class="loading" style="padding:40px; text-align:center;">加载数据中...</div>
+    </div>
+</div>
+
+<div id="syncToast" class="sync-toast">✓ 已同步</div>
+
+<script>
+    // ==================== 配置区域 ====================
+    const DB_URL = 'https://bnsbjgyulputgmqixjzs.supabase.co';          // 替换为你的 Supabase URL
+    const DB_ANON_KEY = 'sb_publishable_AMpdOLRMYhtY32EbVrhEUg_d58mXmte';                       // 替换为你的 anon key
+
+    // ==================== 初始化全局变量 ====================
+    let dbClient = null;
+    let currentUser = null;
+    let inventoryData = [];
+
+    // 主表格列定义
+    const keyColumns = [
+        { key: 'location', label: '位置' },
+        { key: 'sap_code', label: 'SAP编码' },
+        { key: 'name', label: '名称' },
+        { key: 'stock_count', label: '结存数' }
+    ];
+
+    // 完整字段列表
+    const allFields = [
+        { key: 'location', label: '位置', type: 'text' },
+        { key: 'sap_code', label: 'SAP编码', type: 'text' },
+        { key: 'name', label: '名称', type: 'text' },
+        { key: 'length', label: '长', type: 'number' },
+        { key: 'diameter', label: '直径', type: 'number' },
+        { key: 'thickness', label: '厚', type: 'number' },
+        { key: 'system_model', label: '系统型号', type: 'text' },
+        { key: 'unit', label: '单位', type: 'text' },
+        { key: 'unit_weight', label: '单重', type: 'number' },
+        { key: 'stock_count', label: '结存数', type: 'number' },
+        { key: 'auxiliary_stock', label: '辅助结存', type: 'number' },
+        { key: 'actual_count', label: '实盘', type: 'number', isEditable: true },
+        { key: 'remark', label: '备注', type: 'text', isEditable: true }
+    ];
+
+    function showToast(msg) {
+        const toast = document.getElementById('syncToast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function getStatus(item) {
+        if (item.actual_count !== null && item.actual_count !== '') return 'done';
+        return 'pending';
+    }
+
+    function renderTable() {
+        const wrapper = document.getElementById('tableWrapper');
+        const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+        const hideCounted = document.getElementById('hideCountedSwitch')?.checked || false;
+
+        let filtered = [...inventoryData];
+        if (searchTerm) {
+            filtered = filtered.filter(item =>
+                (item.sap_code && item.sap_code.toLowerCase().includes(searchTerm)) ||
+                (item.name && item.name.toLowerCase().includes(searchTerm)) ||
+                (item.location && item.location.toLowerCase().includes(searchTerm))
+            );
+        }
+        if (hideCounted) {
+            filtered = filtered.filter(item => item.actual_count === null || item.actual_count === '');
+        }
+
+        if (filtered.length === 0) {
+            wrapper.innerHTML = '<div style="padding:40px; text-align:center; color:#94a3b8;">暂无数据</div>';
+            updateStats();
+            return;
+        }
+
+        let html = '<table><thead><tr>';
+        keyColumns.forEach(col => {
+            html += `<th>${col.label}</th>`;
+        });
+        html += '<th>状态</th>';
+        html += '</thead><tbody>';
+
+        filtered.forEach(item => {
+            const status = getStatus(item);
+            const statusText = status === 'done' ? '✓ 已盘点' : '○ 未盘';
+            const statusClass = status === 'done' ? 'status-done' : 'status-pending';
+            html += `<tr class="clickable-row" data-id="${item.id}">`;
+            html += `<td style="white-space: nowrap;">${escapeHtml(item.location || '')}</td>`;
+            html += `<td>${escapeHtml(item.sap_code || '')}</td>`;
+            html += `<td>${escapeHtml(item.name || '')}</td>`;
+            html += `<td>${item.stock_count ?? ''}</td>`;
+            html += `<td><span class="status-badge ${statusClass}">${statusText}</span></td>`;
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        wrapper.innerHTML = html;
+
+        document.querySelectorAll('.clickable-row').forEach(row => {
+            row.addEventListener('click', (e) => {
+                const id = parseInt(row.dataset.id);
+                const item = inventoryData.find(i => i.id === id);
+                if (item) showModal(item);
+            });
+        });
+
+        updateStats();
+    }
+
+    function updateStats() {
+        const total = inventoryData.length;
+        const counted = inventoryData.filter(item => item.actual_count !== null && item.actual_count !== '').length;
+        document.getElementById('stats').innerHTML = `
+            <span class="stat-badge">📋 总记录: ${total}</span>
+            <span class="stat-badge">✅ 已盘点: ${counted}</span>
+            <span class="stat-badge">⏳ 未盘点: ${total - counted}</span>
+        `;
+    }
+
+    function showModal(item) {
+        const modalDiv = document.createElement('div');
+        modalDiv.className = 'modal-overlay';
+
+        let fieldsHtml = '';
+        allFields.forEach(field => {
+            let value = item[field.key];
+            if (value === null || value === undefined) value = '';
+            if (field.isEditable) {
+                if (field.key === 'actual_count') {
+                    fieldsHtml += `
+                        <div class="field-row">
+                            <div class="field-label">${field.label}</div>
+                            <input type="number" step="any" class="edit-input" id="edit_${field.key}" value="${value}" placeholder="输入实盘数量">
+                        </div>
+                    `;
+                } else {
+                    fieldsHtml += `
+                        <div class="field-row">
+                            <div class="field-label">${field.label}</div>
+                            <input type="text" class="edit-input" id="edit_${field.key}" value="${escapeHtml(String(value))}" placeholder="备注">
+                        </div>
+                    `;
+                }
+            } else {
+                fieldsHtml += `
+                    <div class="field-row">
+                        <div class="field-label">${field.label}</div>
+                        <div class="field-value">${escapeHtml(String(value))}</div>
+                    </div>
+                `;
+            }
+        });
+
+        modalDiv.innerHTML = `
+            <div class="modal-card">
+                <h3>📝 盘点录入</h3>
+                <div class="field-grid">
+                    ${fieldsHtml}
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn-primary" id="modalSaveBtn">💾 保存</button>
+                    <button class="btn-secondary" id="modalCloseBtn">关闭</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modalDiv);
+
+        const saveBtn = modalDiv.querySelector('#modalSaveBtn');
+        const closeBtn = modalDiv.querySelector('#modalCloseBtn');
+
+        saveBtn.onclick = async () => {
+            const newActual = modalDiv.querySelector('#edit_actual_count')?.value;
+            const newRemark = modalDiv.querySelector('#edit_remark')?.value || '';
+
+            const updateData = {
+                actual_count: newActual === '' ? null : parseFloat(newActual),
+                remark: newRemark,
+                last_updated_at: new Date().toISOString(),
+                last_updated_by: currentUser?.email || '盘点员'
+            };
+
+            try {
+                const { error } = await dbClient
+                    .from('inventory_count')
+                    .update(updateData)
+                    .eq('id', item.id);
+                if (error) throw error;
+
+                item.actual_count = updateData.actual_count;
+                item.remark = updateData.remark;
+                item.last_updated_at = updateData.last_updated_at;
+
+                showToast('保存成功');
+                modalDiv.remove();
+                renderTable();
+            } catch (err) {
+                console.error(err);
+                showToast('保存失败');
+            }
+        };
+
+        closeBtn.onclick = () => modalDiv.remove();
+        modalDiv.onclick = (e) => {
+            if (e.target === modalDiv) modalDiv.remove();
+        };
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    async function loadData() {
+        if (!dbClient) return;
+        try {
+            const { data, error } = await dbClient
+                .from('inventory_count')
+                .select('*')
+                .order('location', { ascending: true });
+            if (error) throw error;
+            inventoryData = data || [];
+            renderTable();
+        } catch (err) {
+            console.error('加载失败:', err);
+            document.getElementById('tableWrapper').innerHTML = `<div class="loading" style="padding:40px; text-align:center;">加载失败: ${err.message}</div>`;
+        }
+    }
+
+    function exportToExcel() {
+        if (inventoryData.length === 0) {
+            showToast('无数据可导出');
+            return;
+        }
+        const exportData = inventoryData.map(item => ({
+            '位置': item.location || '',
+            'SAP编码': item.sap_code || '',
+            '名称': item.name || '',
+            '长': item.length || '',
+            '直径': item.diameter || '',
+            '厚': item.thickness || '',
+            '系统型号': item.system_model || '',
+            '单位': item.unit || '',
+            '单重': item.unit_weight || '',
+            '结存数': item.stock_count || '',
+            '辅助结存': item.auxiliary_stock || '',
+            '实盘': item.actual_count || '',
+            '备注': item.remark || '',
+            '最后更新人': item.last_updated_by || '',
+            '最后更新时间': item.last_updated_at ? new Date(item.last_updated_at).toLocaleString() : ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(exportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '盘点数据');
+        XLSX.writeFile(wb, `盘点表_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.xlsx`);
+        showToast('导出成功');
+    }
+
+    // 显示进度弹窗
+    function showProgress(title, total) {
+        const overlay = document.createElement('div');
+        overlay.className = 'progress-overlay';
+        overlay.id = 'progressOverlay';
+        overlay.innerHTML = `
+            <div class="progress-card">
+                <h4>${title}</h4>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div id="progressText">0 / ${total}</div>
+                <div class="result-detail" id="resultDetail"></div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        return overlay;
+    }
+
+    function updateProgress(overlay, current, total, successList, errorList) {
+        const percent = (current / total) * 100;
+        const fill = overlay.querySelector('#progressFill');
+        const text = overlay.querySelector('#progressText');
+        const detail = overlay.querySelector('#resultDetail');
+
+        if (fill) fill.style.width = percent + '%';
+        if (text) text.innerText = `${current} / ${total}`;
+
+        if (detail) {
+            detail.innerHTML = `
+                <div style="margin-bottom:8px;">✅ 成功: ${successList.length}</div>
+                <div>❌ 失败: ${errorList.length}</div>
+                ${errorList.slice(0, 10).map(e => `<div class="error-item">${e}</div>`).join('')}
+                ${errorList.length > 10 ? `<div class="error-item">...还有 ${errorList.length - 10} 条错误</div>` : ''}
+            `;
+        }
+    }
+
+    function hideProgress(overlay, successCount, errorCount, errorList) {
+        const detail = overlay.querySelector('#resultDetail');
+        if (detail) {
+            detail.innerHTML = `
+                <div style="margin-bottom:8px;">✅ 导入完成！</div>
+                <div>成功: ${successCount} 条</div>
+                <div>失败: ${errorCount} 条</div>
+                ${errorList.length > 0 ? `<div style="margin-top:8px; font-weight:600;">错误详情：</div>` : ''}
+                ${errorList.slice(0, 20).map(e => `<div class="error-item">${e}</div>`).join('')}
+                <button id="closeProgressBtn" style="margin-top:12px; padding:8px 16px; background:#4f46e5; color:white; border:none; border-radius:40px;">关闭</button>
+            `;
+            const closeBtn = detail.querySelector('#closeProgressBtn');
+            if (closeBtn) closeBtn.onclick = () => overlay.remove();
+        } else {
+            setTimeout(() => overlay.remove(), 3000);
+        }
+    }
+
+    // 导入CSV/Excel文件
+    function importFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.csv, .xlsx, .xls';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const fileExt = file.name.split('.').pop().toLowerCase();
+
+            if (fileExt === 'xlsx' || fileExt === 'xls') {
+                // Excel 文件处理
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    try {
+                        const data = new Uint8Array(event.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet);
+                        await processImportData(rows);
+                    } catch (err) {
+                        showToast('解析失败: ' + err.message);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                // CSV 文件处理（使用 PapaParse）
+                Papa.parse(file, {
+                    header: true,
+                    encoding: "UTF-8",
+                    skipEmptyLines: true,
+                    complete: async (results) => {
+                        if (results.errors.length > 0) {
+                            console.warn('CSV解析警告:', results.errors);
+                        }
+                        await processImportData(results.data);
+                    },
+                    error: (err) => {
+                        showToast('CSV解析失败: ' + err.message);
+                    }
+                });
+            }
+        };
+        input.click();
+    }
+
+        // 导入数据 - 支持同编码多位置
+        // 导入数据 - 保留所有重复记录（不去重）
+    async function processImportData(rows) {
+        if (!rows || rows.length === 0) {
+            showToast('文件无数据');
+            return;
+        }
+
+        const total = rows.length;
+        const overlay = showProgress('正在分析数据...', total);
+
+        // 第一步：解析所有行，全部保留
+        const validItems = [];
+        const skippedItems = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            let sapCode = row['SAP编码'] || row['sap_code'] || row['SAP_CODE'] || row['编码'] || '';
+            sapCode = String(sapCode).trim();
+
+            let location = row['位置'] || row['location'] || '';
+            location = String(location).trim();
+
+            // 检查1: SAP编码是否为空
+            if (!sapCode) {
+                skippedItems.push({
+                    rowNum: i + 2,
+                    reason: 'SAP编码为空，已跳过'
+                });
+                continue;
+            }
+
+            // 检查2: 位置是否为空
+            if (!location) {
+                skippedItems.push({
+                    rowNum: i + 2,
+                    sapCode: sapCode,
+                    reason: '位置为空，已跳过'
+                });
+                continue;
+            }
+
+            // 解析正常数据（不再检查重复，全部保留）
+            try {
+                const item = {
+                    location: location,
+                    sap_code: sapCode,
+                    name: row['名称'] || row['name'] || '',
+                    length: parseFloat(row['长'] || row['length']) || null,
+                    diameter: parseFloat(row['直径'] || row['diameter']) || null,
+                    thickness: parseFloat(row['厚'] || row['thickness']) || null,
+                    system_model: row['系统型号'] || row['system_model'] || '',
+                    unit: row['单位'] || row['unit'] || '',
+                    unit_weight: parseFloat(row['单重'] || row['unit_weight']) || null,
+                    stock_count: parseFloat(row['结存数'] || row['stock_count']) || 0,
+                    auxiliary_stock: parseFloat(row['辅助结存'] || row['auxiliary_stock']) || null,
+                    actual_count: row['实盘'] ? parseFloat(row['实盘']) : null,
+                    remark: row['备注'] || row['remark'] || '',
+                    last_updated_at: new Date().toISOString(),
+                    last_updated_by: currentUser?.email || 'import'
+                };
+                validItems.push(item);
+            } catch (err) {
+                skippedItems.push({
+                    rowNum: i + 2,
+                    sapCode: sapCode,
+                    reason: `数据解析失败: ${err.message}`
+                });
+            }
+
+            // 更新解析进度
+            if ((i + 1) % 50 === 0 || i === rows.length - 1) {
+                updateProgress(overlay, i + 1, total, validItems.length, skippedItems);
+                await new Promise(r => setTimeout(r, 10));
+            }
+        }
+
+        // 第二步：批量导入数据库（直接插入，不去重）
+        if (validItems.length === 0) {
+            hideProgress(overlay, 0, skippedItems.length, skippedItems);
+            showToast(`无有效数据可导入，跳过 ${skippedItems.length} 条`);
+            await loadData();
+            return;
+        }
+
+        updateProgress(overlay, total, total, validItems.length, skippedItems);
+
+        const BATCH_SIZE = 50;
+        let successCount = 0;
+        const dbErrors = [];
+
+        for (let i = 0; i < validItems.length; i += BATCH_SIZE) {
+            const batch = validItems.slice(i, i + BATCH_SIZE);
+            try {
+                // 直接插入，不检查冲突
+                const { error } = await dbClient
+                    .from('inventory_count')
+                    .insert(batch);
+
+                if (error) {
+                    console.error('批量导入错误:', error);
+                    dbErrors.push(`批次 ${Math.floor(i/BATCH_SIZE)+1}: ${error.message}`);
+                } else {
+                    successCount += batch.length;
+                }
+            } catch (err) {
+                console.error('批次异常:', err);
+                dbErrors.push(`批次 ${Math.floor(i/BATCH_SIZE)+1}: ${err.message}`);
+            }
+
+            // 更新导入进度
+            const processed = Math.min(i + BATCH_SIZE, validItems.length);
+            updateProgress(overlay, total + processed, total + validItems.length, successCount, [...skippedItems, ...dbErrors]);
+            await new Promise(r => setTimeout(r, 50));
+        }
+
+        // 完成，显示最终报告
+        const allErrors = [...skippedItems, ...dbErrors];
+        hideProgress(overlay, successCount, allErrors.length, allErrors);
+
+        showToast(`导入完成: 成功 ${successCount} 条, 跳过/失败 ${allErrors.length} 条`);
+        await loadData();
+    }
+
+    async function clearTable() {
+        const password = prompt('⚠️ 确认清空所有盘点数据\n请输入管理员密码:');
+        if (password !== 'admin123') { showToast('密码错误'); return; }
+        if (!confirm('⚠️ 危险操作！将删除所有记录！')) return;
+        try {
+            const { error } = await dbClient.from('inventory_count').delete().neq('id', 0);
+            if (error) throw error;
+            showToast('已清空');
+            await loadData();
+        } catch (err) {
+            showToast('清空失败: ' + err.message);
+        }
+    }
+
+    async function handleLogin(email, password) {
+        try {
+            const { data, error } = await dbClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            currentUser = data.user;
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            showToast(`欢迎，${currentUser.email}`);
+            await loadData();
+            return true;
+        } catch (err) {
+            alert('登录失败: ' + err.message);
+            return false;
+        }
+    }
+
+    async function handleLogout() {
+        await dbClient.auth.signOut();
+        currentUser = null;
+        document.getElementById('logoutBtn').style.display = 'none';
+        showLoginUI();
+    }
+
+    function showLoginUI() {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.id = 'loginOverlay';
+        overlay.innerHTML = `
+            <div class="modal-card" style="max-width:320px;">
+                <h3>🔐 登录盘点系统</h3>
+                <input type="email" id="loginEmail" placeholder="邮箱" style="width:100%; padding:12px; margin:8px 0; border-radius:40px; border:1px solid #cbd5e1;">
+                <input type="password" id="loginPassword" placeholder="密码" style="width:100%; padding:12px; margin:8px 0; border-radius:40px; border:1px solid #cbd5e1;">
+                <button id="doLoginBtn" class="btn-primary" style="width:100%; margin-top:12px;">登录</button>
+                <p style="font-size:12px; color:#888; margin-top:16px; text-align:center">首次使用请在 Supabase 创建账号</p>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        document.getElementById('doLoginBtn').onclick = async () => {
+            const email = document.getElementById('loginEmail').value;
+            const pwd = document.getElementById('loginPassword').value;
+            if (await handleLogin(email, pwd)) overlay.remove();
+        };
+    }
+
+    async function checkAuth() {
+        const { data: { session } } = await dbClient.auth.getSession();
+        if (session) {
+            currentUser = session.user;
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            await loadData();
+        } else {
+            showLoginUI();
+        }
+    }
+
+    async function init() {
+        if (!DB_URL || DB_URL.includes('你的项目ID')) {
+            document.getElementById('tableWrapper').innerHTML = '<div style="padding:40px; text-align:center;">⚠️ 请先配置 DB_URL 和 DB_ANON_KEY</div>';
+            return;
+        }
+        dbClient = window.supabase.createClient(DB_URL, DB_ANON_KEY);
+
+        document.getElementById('exportBtn').onclick = exportToExcel;
+        document.getElementById('importCSVBtn').onclick = importFile;
+        document.getElementById('clearTableBtn').onclick = clearTable;
+        document.getElementById('refreshBtn').onclick = loadData;
+        document.getElementById('logoutBtn').onclick = handleLogout;
+        document.getElementById('searchInput').addEventListener('input', () => renderTable());
+        document.getElementById('hideCountedSwitch').addEventListener('change', () => renderTable());
+
+        await checkAuth();
+    }
+
+    init();
+</script>
+</body>
+</html>
